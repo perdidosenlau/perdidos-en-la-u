@@ -9,7 +9,8 @@ Mapa para encontrar edificios, aulas, laboratorios y otros espacios de la Univer
 Prototipo con el edificio de la Escuela de Ingeniería Eléctrica (6 pisos).
 
 - **Piso 1:** mapeado a partir del croquis (entrada, ascensores, gradas, pasillo transversal con Automática, Electricorte, Lab de Máquinas y otras aulas, aula 111, LAFTLA, asocia, auditorio, bodega, salidas traseras y baños).
-- **Pisos 2 a 6:** por ahora solo ascensores, gradas y baños.
+- **Pisos 2 a 6:** por ahora solo ascensores, gradas y baños en el plano.
+- **Aulas por confirmar:** 102, 105, 112, 202, 205, 207, 208, 301, 302, 303 y 304 (sacadas de los horarios publicados por la EIE). Ya se pueden buscar, pero falta saber en qué parte de cada piso quedan.
 
 ## Cómo probarlo
 
@@ -44,6 +45,7 @@ Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que
 ## Próximos pasos
 
 - [x] Piso 1 de Eléctrica
+- [ ] Ubicar en el plano las aulas por confirmar
 - [ ] Pisos 2 a 6 de Eléctrica
 - [ ] Agregar fotos de las puertas y pasillos
 - [ ] Pasar los datos a un archivo `data/` separado por edificio
