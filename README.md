@@ -7,6 +7,7 @@ Mapa para encontrar edificios, aulas, laboratorios y otros espacios de la Univer
 ## Estado
 
 - **Mapa del campus** (`index.html`): las fincas 1, 2 y 3 de la Sede Rodrigo Facio (Ciudad Universitaria Rodrigo Facio, Ciudad de la Investigación e Instalaciones Deportivas) con sus 172 edificios, caminos, zonas verdes, canchas y parqueos, tomados de OpenStreetMap. Se puede buscar un edificio por nombre, filtrar por finca, abrir la ruta caminando y ver dónde estás.
+- **Vista 3D del campus** (botón **3D** en el mapa): cada edificio se levanta según sus pisos en OpenStreetMap (3,6 m por piso; los que no tienen el dato se dibujan de 2 pisos). Se puede girar, acercar y tocar los edificios igual que en el mapa.
 - **Plano por pisos de Eléctrica** (`eie.html`): prototipo con el edificio de la Escuela de Ingeniería Eléctrica (6 pisos). Desde el mapa, el edificio de Eléctrica lleva a este plano.
 
 En el plano de Eléctrica:
@@ -31,6 +32,10 @@ sh scripts/descargar.sh
 ```
 
 El script baja el área de las fincas del API de OSM y vuelve a generar `data/campus.js`. Si un edificio sale sin nombre o con un nombre equivocado, lo mejor es corregirlo directamente en OpenStreetMap y después correr el script.
+
+Para que un edificio salga con su altura real en 3D, hay que ponerle `building:levels` (número de pisos) en OpenStreetMap.
+
+La vista 3D usa [three.js](https://threejs.org) (licencia MIT), empaquetado en `lib/three3d.js` para que funcione abriendo el archivo sin servidor. Para actualizarlo: `npm i three esbuild` y `npx esbuild scripts/three3d-entry.js --bundle --minify --format=iife --outfile=lib/three3d.js`.
 
 Para enlazar otro edificio con su plano por pisos, agregalo a `PLANOS` en `index.html` usando su `id` (la `w` o `r` más el número del objeto en OSM).
 
@@ -68,7 +73,9 @@ Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que
 - [ ] Agregar fotos de las puertas y pasillos
 - [ ] Pasar los datos de las aulas a un archivo `data/` separado por edificio
 - [x] Mapa general del campus con todos los edificios (fincas 1, 2 y 3)
-- [ ] Revisar en OSM los edificios sin nombre
+- [x] Vista 3D del campus
+- [ ] Revisar en OSM los edificios sin nombre y los que no tienen pisos
+- [ ] Vista 3D de Eléctrica por dentro, con los pisos apilados
 - [ ] Sumar otras fincas y sedes
 - [ ] Sumar edificios con ayuda de las asociaciones de estudiantes
 - [ ] Publicar con GitHub Pages

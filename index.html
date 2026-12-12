@@ -37,6 +37,13 @@ main{max-width:1240px;margin:auto;padding:16px;display:grid;grid-template-column
 .wrap{position:relative}
 #map{width:100%;height:min(76vh,820px);display:block;background:var(--map);border-radius:10px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #map.drag{cursor:grabbing}
+#v3d{position:relative;width:100%;height:min(76vh,820px);border-radius:10px;overflow:hidden;background:var(--map);touch-action:none}
+#v3d canvas{display:block;width:100%;height:100%}
+.tip3d,.tag3d{position:absolute;left:0;top:0;pointer-events:none;font-size:14px;line-height:1.3;padding:4px 8px;border-radius:6px;display:none;max-width:240px}
+.tip3d{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px #0004}
+.tag3d{background:var(--ac);color:#fff;font-weight:600;margin-top:-6px}
+.vis[aria-pressed=true]{background:var(--pr);color:#fff;border-color:var(--pr)}
+.d3 .zoom{display:none}
 #map text{font-family:Literata,Georgia,serif;pointer-events:none;paint-order:stroke;stroke:var(--map);stroke-linejoin:round}
 .b{fill:var(--bld);stroke:var(--pr);stroke-width:1px;vector-effect:non-scaling-stroke;cursor:pointer}.b.u{fill:var(--bld0);stroke:var(--mute)}
 .b:hover{fill:light-dark(#9fb8d6,#36597f)}.b.on{fill:var(--ac);stroke:var(--ac)}
@@ -59,22 +66,24 @@ aside h2{font-size:28px;line-height:1.1;margin:0}
   <input id="q" type="search" placeholder="Buscá: Eléctrica, Letras, comedor, CIMAR…" aria-label="Buscar edificio" autocomplete="off">
 </div></header>
 
-<main>
+<main id="app">
   <section>
     <div class="bar" id="fincas"></div>
     <ul id="res" aria-label="Resultados"></ul>
     <div class="wrap">
       <svg id="map" role="img" aria-label="Mapa de las fincas de la Universidad de Costa Rica con sus edificios"></svg>
+      <div id="v3d" hidden></div>
       <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="gps" aria-label="Mostrar dónde estoy" title="Dónde estoy">◎</button></div>
     </div>
     <p id="msg" role="status"></p>
     <div class="leg"><span><i style="background:var(--bld)"></i>Edificio con nombre</span><span><i style="background:var(--bld0)"></i>Sin nombre en el mapa</span><span><i style="background:var(--green)"></i>Zona verde</span><span><i style="background:var(--court)"></i>Cancha</span><span><i style="background:var(--park)"></i>Parqueo</span></div>
-    <p class="note">Datos de los edificios: © <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a> (ODbL), descargados el <span id="fecha"></span>. Arrastrá para moverte y usá la rueda o dos dedos para acercar.</p>
+    <p class="note">Datos de los edificios: © <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a> (ODbL), descargados el <span id="fecha"></span>. <span id="ayuda">Arrastrá para moverte y usá la rueda o dos dedos para acercar.</span></p>
   </section>
   <aside id="side"></aside>
 </main>
 
 <script src="data/campus.js"></script>
+<script src="js/vista3d.js"></script>
 <script>
 {
 const D=window.CAMPUS,$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
@@ -134,9 +143,10 @@ function labels(){
   $('lbl').innerHTML=out.join('')}
 
 // Estado
-let finca='todas',sel=null;
+let finca='todas',sel=null,vista='mapa';
 function drawFincas(){
-  $('fincas').innerHTML=[['todas','Todas'],...D.fincas.map(f=>[f.id,f.short])].map(([id,t])=>`<button class="tab" data-f="${id}" aria-pressed="${finca===id}">${t}</button>`).join('')}
+  $('fincas').innerHTML=[['todas','Todas'],...D.fincas.map(f=>[f.id,f.short])].map(([id,t])=>`<button class="tab" data-f="${id}" aria-pressed="${finca===id}">${t}</button>`).join('')+
+   `<span style="flex:1"></span>`+[['mapa','Mapa'],['3d','3D']].map(([v,t])=>`<button class="vis" data-v="${v}" aria-pressed="${vista===v}">${t}</button>`).join('')}
 function drawSide(){
   const a=$('side'),e=BYID[sel];
   if(!e){const n=id=>D.edificios.filter(x=>x.finca===id).length;
@@ -161,8 +171,10 @@ function pick(id,{zoom=true,hash=true}={}){
   if(finca!=='todas'&&finca!==e.finca){finca=e.finca;drawFincas()}
   highlight();drawSide();
   if(zoom){const[a,b,c,d]=e.bb,m=Math.max(c-a,d-b);fit(e.bb,Math.max(90,m*2))}else labels();
+  if(window.Vista3D&&Vista3D.listo())Vista3D.select(id,zoom&&vista==='3d');
   if(hash)history.replaceState(null,'','#e='+id)}
-function setFinca(id){finca=id;drawFincas();fit(id==='todas'?[cx0+30,cy0+30,cx0+cw0-30,cy0+ch0-30]:FINCA[id].bb,id==='todas'?20:40)}
+const cajaF=id=>id==='todas'?[cx0+30,cy0+30,cx0+cw0-30,cy0+ch0-30]:FINCA[id].bb;
+function setFinca(id){finca=id;drawFincas();if(vista==='3d')Vista3D.verCaja(cajaF(id));fit(id==='todas'?[cx0+30,cy0+30,cx0+cw0-30,cy0+ch0-30]:FINCA[id].bb,id==='todas'?20:40)}
 
 // Búsqueda
 function search(){
@@ -173,7 +185,27 @@ function search(){
 $('q').addEventListener('input',search);
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('res').querySelector('button');if(b)b.click()}});
 $('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pick(b.dataset.id);if(matchMedia('(max-width:860px)').matches)svg.scrollIntoView({behavior:'smooth',block:'start'})}});
-$('fincas').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFinca(b.dataset.f)});
+$('fincas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v)setVista(b.dataset.v);else setFinca(b.dataset.f)});
+
+// Vista 3D: la librería (lib/three3d.js) solo se baja la primera vez que se usa.
+let cargando=null;
+const cargar3D=()=>cargando||(cargando=new Promise((ok,mal)=>{if(window.T3)return ok();const sc=document.createElement('script');sc.src='lib/three3d.js';sc.onload=ok;sc.onerror=mal;document.head.appendChild(sc)}));
+async function setVista(v){
+  if(v===vista)return;
+  if(v==='3d'){
+    $('msg').textContent='Cargando la vista 3D…';
+    try{await cargar3D();$('v3d').hidden=false;if(!Vista3D.listo())Vista3D.init($('v3d'),D,{onPick:id=>pick(id,{zoom:false})})}
+    catch(x){$('v3d').hidden=true;$('msg').textContent='Este navegador no pudo abrir la vista 3D.';return}
+    svg.style.display='none';$('msg').textContent='';
+    $('ayuda').textContent='Arrastrá para girar, usá la rueda o dos dedos para acercar, y clic derecho o dos dedos para mover. La altura sale de los pisos en OpenStreetMap; si no los tiene, se dibuja de 2 pisos.';
+    if(sel)Vista3D.select(sel,true);else Vista3D.verCaja(cajaF(finca));
+  }else{
+    $('v3d').hidden=true;svg.style.display='';
+    $('ayuda').textContent='Arrastrá para moverte y usá la rueda o dos dedos para acercar.';
+    if(sel){const e=BYID[sel],[a,b,c,d]=e.bb;fit(e.bb,Math.max(90,Math.max(c-a,d-b)*2),true)}
+  }
+  vista=v;$('app').classList.toggle('d3',v==='3d');drawFincas();
+}
 $('side').addEventListener('click',async e=>{if(e.target.id==='copy'){try{await navigator.clipboard.writeText(location.href);$('msg').textContent='Enlace copiado.'}catch(x){$('msg').textContent='No se pudo copiar desde aquí.'}}});
 
 // Mover y acercar con mouse, dedos o teclado
