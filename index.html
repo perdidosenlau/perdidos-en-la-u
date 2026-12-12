@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Perdidos en la U</title>
+<meta name="claude:search" content="Prototipo de un mapa de aulas para un edificio universitario. Se elige un piso, se busca un aula por código o nombre y el plano marca dónde está, con indicaciones de cómo llegar. Tiene un modo edición para agregar aulas reales tocando el plano y copiar los datos. Parecido a un mapa interior o directorio de campus.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8ebf0);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#d9dde4,#2a303a);--room:light-dark(#eef3f9,#17202c);--pr:light-dark(#0b4f8a,#6fb1ea);--ac:light-dark(#c1121f,#ff5a66);--soft:light-dark(#f6f7f9,#151a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--pr);color:#fff;padding:18px 16px 20px}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:600}
+header p{margin:6px 0 0;opacity:.9}
+.brand{margin:0 0 4px;font-weight:600;letter-spacing:.01em;opacity:1}
+#q{width:min(420px,100%);min-height:48px;padding:0 14px;border:0;border-radius:8px;background:#fff;color:#10131a}
+</style>
+<header><div class="in">
+  <div><p class="brand">Perdidos en la U</p><h1>¿Dónde queda el aula?</h1><p>Escuela de Ingeniería Eléctrica · prototipo · proyecto estudiantil independiente</p></div>
+  <input id="q" type="search" placeholder="Buscá un aula: 102, laboratorio, baño…" aria-label="Buscar aula">
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+#res{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+#res button{min-height:40px;font-size:14px}
+svg{width:100%;height:auto;display:block;background:var(--soft);border-radius:10px;touch-action:manipulation}
+svg text{font-family:Literata,Georgia,serif}
+.edit svg{cursor:crosshair;outline:2px dashed var(--ac);outline-offset:3px}
+aside{border-top:4px solid var(--ac);padding-top:12px}
+aside h2{font-size:28px;line-height:1.1;margin:0}
+.meta{color:var(--mute);margin:4px 0 12px}
+.how{font-size:17px;background:var(--soft);padding:12px 14px;border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+form{display:grid;gap:10px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+form input,form select,form textarea{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:90px;resize:vertical}
+#msg{font-size:14px;color:var(--pr);min-height:1.5em}
+</style>
+<main id="app">
+  <section>
+    <div class="bar" id="floors"></div>
+    <ul id="res" aria-label="Resultados"></ul>
+    <svg id="plan" viewBox="0 0 1000 560" role="img" aria-label="Plano del piso"></svg>
+    <p class="note" id="sample">Datos de ejemplo: los nombres y la distribución de las aulas son inventados. Reemplazalos por los reales en el modo edición.</p>
+  </section>
+  <aside id="side"></aside>
+</main>
+
+<script>
+{
+const KEY='mapaUCR.eie.v1'; // perdidos-en-la-u
+const TYPES={aula:'Aula',lab:'Laboratorio',oficina:'Oficina',bano:'Baño',servicio:'Servicio',estudio:'Zona de estudio'};
+const SAMPLE=[
+ {id:'s1',code:'Secretaría',name:'Secretaría de la Escuela',floor:1,type:'oficina',x:140,y:40,w:150,h:180,how:'Entrando por la puerta principal, a mano izquierda del pasillo.'},
+ {id:'s2',code:'101',name:'Aula 101',floor:1,type:'aula',x:300,y:40,w:150,h:180,how:'Entrando por la puerta principal, segunda puerta a la izquierda.'},
+ {id:'s3',code:'102',name:'Aula 102',floor:1,type:'aula',x:460,y:40,w:150,h:180,how:'Justo enfrente de la entrada principal.'},
+ {id:'s4',code:'Lab Circuitos',name:'Laboratorio de Circuitos',floor:1,type:'lab',x:620,y:40,w:310,h:180,how:'Al fondo del pasillo, puerta grande a la izquierda.'},
+ {id:'s5',code:'Baños P1',name:'Baños del primer piso',floor:1,type:'bano',x:140,y:340,w:150,h:180,how:'Junto a las gradas, a la derecha al entrar.'},
+ {id:'s6',code:'103',name:'Aula 103',floor:1,type:'aula',x:620,y:340,w:150,h:180,how:'Entrando, doblá a la derecha; primera puerta después de la entrada.'},
+ {id:'s7',code:'Estudio',name:'Zona de estudio',floor:1,type:'estudio',x:780,y:340,w:150,h:180,how:'Al fondo del pasillo a la derecha. Tiene enchufes.'},
+ {id:'s8',code:'201',name:'Aula 201',floor:2,type:'aula',x:140,y:40,w:150,h:180,how:'Subiendo las gradas, la primera puerta a la izquierda.'},
+ {id:'s9',code:'202',name:'Aula 202',floor:2,type:'aula',x:300,y:40,w:150,h:180,how:'Subiendo las gradas, segunda puerta a la izquierda.'},
+ {id:'s10',code:'Lab Digitales',name:'Laboratorio de Sistemas Digitales',floor:2,type:'lab',x:460,y:40,w:470,h:180,how:'Segundo piso, todo el lado izquierdo del pasillo después del 202.'},
+ {id:'s11',code:'203',name:'Aula 203',floor:2,type:'aula',x:300,y:340,w:230,h:180,how:'Subiendo las gradas, a la derecha.'},
+ {id:'s12',code:'Profesores',name:'Oficinas de profesores',floor:2,type:'oficina',x:540,y:340,w:390,h:180,how:'Segundo piso, lado derecho del pasillo, hacia el fondo.'},
+ {id:'s13',code:'301',name:'Aula 301',floor:3,type:'aula',x:140,y:40,w:230,h:180,how:'Tercer piso, saliendo de las gradas a la izquierda.'},
+ {id:'s14',code:'Lab Potencia',name:'Laboratorio de Potencia',floor:3,type:'lab',x:380,y:40,w:550,h:180,how:'Tercer piso, todo el lado izquierdo del pasillo.'},
+ {id:'s15',code:'Baños P3',name:'Baños del tercer piso',floor:3,type:'bano',x:140,y:340,w:150,h:180,how:'Tercer piso, junto a las gradas.'},
+ {id:'s16',code:'302',name:'Aula 302',floor:3,type:'aula',x:300,y:340,w:310,h:180,how:'Tercer piso, saliendo de las gradas a la derecha.'}
+];
+let rooms,custom=false;
+try{const s=localStorage.getItem(KEY);if(s){rooms=JSON.parse(s);custom=true}}catch(e){}
+if(!Array.isArray(rooms))rooms=SAMPLE.map(r=>({...r}));
+let floor=1,sel=null,edit=false,draft=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(rooms));custom=true}catch(e){}};
+const extra=new Set();
+const floors=()=>[...new Set([1,2,3,...extra,...rooms.map(r=>r.floor)])].sort((a,b)=>a-b);
+
+function drawFloors(){
+  $('floors').innerHTML=floors().map(f=>`<button class="tab" data-f="${f}" aria-pressed="${f===floor}">Piso ${f}</button>`).join('')+
+   `<button id="addF">+ Piso</button><span style="flex:1"></span><button id="ed" class="${edit?'pri':''}">${edit?'Salir de edición':'Modo edición'}</button>`;
+}
+function drawPlan(){
+  const rs=rooms.filter(r=>r.floor===floor);
+  let s=`<rect x="20" y="20" width="960" height="520" rx="8" fill="none" stroke="currentColor" stroke-width="3" style="color:var(--ink)"/>
+  <rect x="130" y="240" width="810" height="80" fill="var(--bg)"/>
+  <text x="535" y="286" text-anchor="middle" font-size="18" fill="var(--mute)">pasillo</text>
+  <g><rect x="30" y="40" width="90" height="480" fill="none" stroke="var(--mute)" stroke-dasharray="6 6"/>
+  ${[0,1,2,3,4,5,6,7].map(i=>`<line x1="40" x2="110" y1="${120+i*40}" y2="${120+i*40}" stroke="var(--mute)"/>`).join('')}
+  <text x="75" y="80" text-anchor="middle" font-size="16" fill="var(--mute)">gradas</text></g>`;
+  if(floor===1)s+=`<rect x="460" y="528" width="150" height="24" fill="var(--pr)"/><text x="535" y="546" text-anchor="middle" font-size="15" fill="#fff" font-weight="600">Entrada principal</text>`;
+  s+=rs.map(r=>{const on=sel===r.id;const lab=r.code.length>14?r.code.slice(0,13)+'…':r.code;
+   return `<g data-id="${esc(r.id)}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(r.name)}">
+   <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${on?'var(--ac)':'var(--room)'}" stroke="${on?'var(--ac)':'var(--pr)'}" stroke-width="2"/>
+   <text x="${r.x+r.w/2}" y="${r.y+r.h/2}" text-anchor="middle" font-size="22" font-weight="600" fill="${on?'#fff':'var(--ink)'}">${esc(lab)}</text>
+   <text x="${r.x+r.w/2}" y="${r.y+r.h/2+26}" text-anchor="middle" font-size="15" fill="${on?'#fff':'var(--mute)'}">${esc(TYPES[r.type]||'')}</text></g>`}).join('');
+  const r=rs.find(r=>r.id===sel);
+  if(r){const cx=r.x+r.w/2,cy=r.y<240?r.y+r.h:r.y;s+=`<path d="M${cx} ${cy} L${cx} 280" stroke="var(--ac)" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/><circle cx="${cx}" cy="280" r="9" fill="var(--ac)"/>`}
+  if(draft&&draft.floor===floor)s+=`<rect x="${draft.x}" y="${draft.y}" width="${draft.w}" height="${draft.h}" rx="6" fill="none" stroke="var(--ac)" stroke-width="3" stroke-dasharray="8 6"/>`;
+  $('plan').innerHTML=s;
+  $('app').classList.toggle('edit',edit);
+  $('sample').style.display=custom?'none':'';
+}
+function drawSide(){
+  const a=$('side');
+  if(edit){
+    const r=draft||rooms.find(x=>x.id===sel);
+    if(!r){a.innerHTML=`<h2>Modo edición</h2><p class="meta">Tocá un espacio vacío del plano para colocar un aula nueva, o tocá un aula para editarla.</p>
+     <div class="row"><button id="copy" class="pri">Copiar datos</button><button id="reset">Volver al ejemplo</button></div><p id="msg"></p>
+     <p class="note">Los cambios se guardan solo en este navegador. Usá “Copiar datos” para respaldarlos o pasárselos a otra persona.</p>`;return}
+    a.innerHTML=`<h2>${draft?'Aula nueva':'Editar aula'}</h2><p class="meta">Piso ${r.floor}</p>
+    <form id="f">
+     <label>Código (lo que sale en el horario)<input name="code" required value="${esc(r.code)}"></label>
+     <label>Nombre<input name="name" value="${esc(r.name)}"></label>
+     <label>Tipo<select name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===r.type?'selected':''}>${v}</option>`).join('')}</select></label>
+     <label>Cómo llegar<textarea name="how">${esc(r.how)}</textarea></label>
+     <label>Ancho y alto en el plano<span style="display:flex;gap:8px"><input name="w" type="number" min="60" max="800" step="10" value="${r.w}"><input name="h" type="number" min="60" max="180" step="10" value="${r.h}"></span></label>
+     <div class="row"><button class="pri">Guardar</button><button type="button" id="cancel">Cancelar</button>${draft?'':'<button type="button" id="del">Eliminar</button>'}</div>
+    </form>`;return}
+  const r=rooms.find(x=>x.id===sel);
+  if(!r){a.innerHTML=`<h2>Elegí un aula</h2><p class="meta">Buscala arriba o tocala en el plano.</p><p class="how">Este es el primer edificio del proyecto. La idea es ir sumando facultades con ayuda de las asociaciones de estudiantes.</p>`;return}
+  a.innerHTML=`<h2>${esc(r.name||r.code)}</h2><p class="meta">${esc(TYPES[r.type]||'')} · Piso ${r.floor} · código ${esc(r.code)}</p>
+   <p class="how"><strong>Cómo llegar:</strong> ${esc(r.how||'Todavía no hay indicaciones.')}</p>`;
+}
+function render(){drawFloors();drawPlan();drawSide()}
+function pick(id){const r=rooms.find(x=>x.id===id);if(!r)return;sel=id;floor=r.floor;draft=null;render()}
+function search(){
+  const t=$('q').value.trim().toLowerCase();
+  if(!t){$('res').innerHTML='';return}
+  const hits=rooms.filter(r=>(r.code+' '+r.name+' '+(TYPES[r.type]||'')).toLowerCase().includes(t)).slice(0,12);
+  $('res').innerHTML=hits.length?hits.map(r=>`<li><button data-id="${esc(r.id)}">${esc(r.code)} · piso ${r.floor}</button></li>`).join(''):'<li class="note">No hay resultados todavía.</li>';
+}
+function pt(e){const s=$('plan'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}
+
+$('q').addEventListener('input',search);
+$('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.id)});
+$('floors').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.f){floor=+b.dataset.f;sel=null;draft=null;render()}
+  else if(b.id==='addF'){floor=Math.max(...floors())+1;extra.add(floor);sel=null;draft=null;edit=true;render()}
+  else if(b.id==='ed'){edit=!edit;draft=null;render()}
+});
+$('plan').addEventListener('click',e=>{
+  const g=e.target.closest('g[data-id]');
+  if(g){sel=g.dataset.id;draft=null;render();return}
+  if(!edit)return;
+  const p=pt(e);if(p.y>240&&p.y<320)return;
+  const top=p.y<240,w=150,h=180;
+  let x=Math.round((p.x-w/2)/10)*10;x=Math.max(130,Math.min(930-w,x));
+  draft={id:'r'+Date.now(),code:'',name:'',type:'aula',how:'',floor,x,y:top?40:340,w,h};sel=null;render();
+  const c=document.querySelector('#f [name=code]');if(c)c.focus();
+});
+$('plan').addEventListener('keydown',e=>{if(e.key==='Enter'){const g=e.target.closest('g[data-id]');if(g){sel=g.dataset.id;render()}}});
+$('side').addEventListener('submit',e=>{
+  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
+  const r=draft||rooms.find(x=>x.id===sel);
+  Object.assign(r,{code:d.code.trim(),name:d.name.trim()||d.code.trim(),type:d.type,how:d.how.trim(),w:Math.min(+d.w||150,930-r.x),h:Math.min(+d.h||180,180)});
+  if(draft){rooms.push(draft);sel=draft.id;draft=null}
+  save();render();
+});
+$('side').addEventListener('click',async e=>{
+  const id=e.target.id;
+  if(id==='cancel'){draft=null;sel=null;render()}
+  if(id==='del'){rooms=rooms.filter(r=>r.id!==sel);sel=null;save();render()}
+  if(id==='reset'){rooms=SAMPLE.map(r=>({...r}));try{localStorage.removeItem(KEY)}catch(x){}custom=false;sel=null;render();$('msg').textContent='Se restauraron los datos de ejemplo.'}
+  if(id==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(rooms,null,1));$('msg').textContent='Datos copiados. Pegalos en un mensaje o documento.'}catch(x){$('msg').textContent='No se pudo copiar desde aquí.'}}
+});
+render();
+}
+</script>
+</body>
+</html>
