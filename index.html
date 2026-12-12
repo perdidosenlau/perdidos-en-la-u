@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Perdidos en la U</title>
-<meta name="claude:search" content="Prototipo de un mapa de aulas para un edificio universitario. Se elige un piso, se busca un aula por código o nombre y el plano marca dónde está, con indicaciones de cómo llegar. Tiene un modo edición para agregar aulas reales tocando el plano y copiar los datos. Parecido a un mapa interior o directorio de campus.">
+<title>Perdidos en la U · Mapa de las fincas de la UCR</title>
+<meta name="claude:search" content="Mapa interactivo de las fincas de una universidad con todos sus edificios tomados de OpenStreetMap. Se busca un edificio por nombre, se elige la finca y el mapa lo marca, con enlace para llegar caminando y al plano por pisos cuando existe. Parecido a un mapa o directorio de campus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8ebf0);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#d9dde4,#2a303a);--room:light-dark(#eef3f9,#17202c);--pr:light-dark(#0b4f8a,#6fb1ea);--ac:light-dark(#c1121f,#ff5a66);--soft:light-dark(#f6f7f9,#151a22)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8ebf0);--mute:light-dark(#5b6270,#9aa3b2);--line:light-dark(#d9dde4,#2a303a);--room:light-dark(#eef3f9,#17202c);--pr:light-dark(#0b4f8a,#6fb1ea);--ac:light-dark(#c1121f,#ff5a66);--soft:light-dark(#f6f7f9,#151a22);
+ --map:light-dark(#f4f5f7,#0b0e12);--campus:light-dark(#e6e9ee,#161b23);--green:light-dark(#d3e7cc,#17291c);--court:light-dark(#bcdcb1,#1d3a23);--park:light-dark(#d9dbe1,#20252e);--water:light-dark(#b9d7ef,#173049);--road:light-dark(#fff,#2d3440);--bld:light-dark(#bccde2,#2b4562);--bld0:light-dark(#d3d9e1,#252c36)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
-button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+button,.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -26,195 +27,187 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-weight:600}
 header p{margin:6px 0 0;opacity:.9}
 .brand{margin:0 0 4px;font-weight:600;letter-spacing:.01em;opacity:1}
 #q{width:min(420px,100%);min-height:48px;padding:0 14px;border:0;border-radius:8px;background:#fff;color:#10131a}
-</style>
-<header><div class="in">
-  <div><p class="brand">Perdidos en la U</p><h1>¿Dónde queda el aula?</h1><p>Escuela de Ingeniería Eléctrica · prototipo · proyecto estudiantil independiente</p></div>
-  <input id="q" type="search" placeholder="Buscá: 111, LAFTLA, máquinas, baño…" aria-label="Buscar aula">
-</div></header>
-
-<style>
 main{max-width:1240px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
 .tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.note{font-size:13px;color:var(--mute);margin:8px 0 0}
 #res{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-#res button{min-height:40px;font-size:14px}
-svg{width:100%;height:auto;max-height:88vh;display:block;margin:auto;background:var(--soft);border-radius:10px;touch-action:manipulation}
-svg text{font-family:Literata,Georgia,serif}
-.edit svg{cursor:crosshair;outline:2px dashed var(--ac);outline-offset:3px}
+#res button{min-height:40px;font-size:14px;text-align:left}
+#res small{color:var(--mute);margin-left:6px}
+.wrap{position:relative}
+#map{width:100%;height:min(76vh,820px);display:block;background:var(--map);border-radius:10px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#map.drag{cursor:grabbing}
+#map text{font-family:Literata,Georgia,serif;pointer-events:none;paint-order:stroke;stroke:var(--map);stroke-linejoin:round}
+.b{fill:var(--bld);stroke:var(--pr);stroke-width:1px;vector-effect:non-scaling-stroke;cursor:pointer}.b.u{fill:var(--bld0);stroke:var(--mute)}
+.b:hover{fill:light-dark(#9fb8d6,#36597f)}.b.on{fill:var(--ac);stroke:var(--ac)}
+.zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+.zoom button{width:44px;padding:0;font-size:22px;line-height:1;background:var(--bg);box-shadow:0 1px 3px #0003}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.note a{color:inherit}
 aside{border-top:4px solid var(--ac);padding-top:12px}
 aside h2{font-size:28px;line-height:1.1;margin:0}
 .meta{color:var(--mute);margin:4px 0 12px}
 .how{font-size:17px;background:var(--soft);padding:12px 14px;border-radius:8px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .pri{background:var(--ac);color:#fff;border-color:var(--ac)}
-form{display:grid;gap:10px}
-label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
-form input,form select,form textarea{padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-textarea{min-height:90px;resize:vertical}
-#msg{font-size:14px;color:var(--pr);min-height:1.5em}
-#pend h3{font-size:17px;margin:14px 0 8px}#pend div{display:flex;flex-wrap:wrap;gap:6px}
-#pend button{border-style:dashed}#pend button[aria-pressed=true]{background:var(--ac);color:#fff;border-color:var(--ac);border-style:solid}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.leg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+#msg{font-size:14px;color:var(--pr);min-height:1.5em;margin:6px 0 0}
 </style>
-<main id="app">
+<header><div class="in">
+  <div><p class="brand">Perdidos en la U</p><h1>¿Dónde queda el edificio?</h1><p>Fincas 1, 2 y 3 de la UCR en San Pedro · proyecto estudiantil independiente</p></div>
+  <input id="q" type="search" placeholder="Buscá: Eléctrica, Letras, comedor, CIMAR…" aria-label="Buscar edificio" autocomplete="off">
+</div></header>
+
+<main>
   <section>
-    <div class="bar" id="floors"></div>
+    <div class="bar" id="fincas"></div>
     <ul id="res" aria-label="Resultados"></ul>
-    <svg id="plan" viewBox="0 0 1000 1100" role="img" aria-label="Plano del piso"></svg>
-    <p class="note" id="sample"></p>
-    <div id="pend"></div>
+    <div class="wrap">
+      <svg id="map" role="img" aria-label="Mapa de las fincas de la Universidad de Costa Rica con sus edificios"></svg>
+      <div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button><button id="gps" aria-label="Mostrar dónde estoy" title="Dónde estoy">◎</button></div>
+    </div>
+    <p id="msg" role="status"></p>
+    <div class="leg"><span><i style="background:var(--bld)"></i>Edificio con nombre</span><span><i style="background:var(--bld0)"></i>Sin nombre en el mapa</span><span><i style="background:var(--green)"></i>Zona verde</span><span><i style="background:var(--court)"></i>Cancha</span><span><i style="background:var(--park)"></i>Parqueo</span></div>
+    <p class="note">Datos de los edificios: © <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a> (ODbL), descargados el <span id="fecha"></span>. Arrastrá para moverte y usá la rueda o dos dedos para acercar.</p>
   </section>
   <aside id="side"></aside>
 </main>
 
+<script src="data/campus.js"></script>
 <script>
 {
-const KEY='perdidos.eie.v4';
-const TYPES={aula:'Aula',lab:'Laboratorio',auditorio:'Auditorio',oficina:'Oficina',bano:'Baño',bodega:'Bodega',estudio:'Zona de estudio',pasillo:'Pasillo',circ:'Gradas / ascensor',entrada:'Entrada',salida:'Salida',servicio:'Servicio'};
-const OPEN=['pasillo','circ','entrada','salida'];
-// Plano vertical: la entrada abajo, el pasillo principal sube hasta los baños.
-// Izquierda del plano = izquierda al entrar. El pasillo transversal cruza a media altura.
-const MAIN={x:420,y:140,w:120,h:870},CROSS={x:20,y:640,w:960,h:80};
-const P1=[
- {id:'p1-ent',code:'Entrada',name:'Entrada principal',floor:1,type:'entrada',x:420,y:1010,w:120,h:60,how:'Es la entrada del frente del edificio. Desde aquí el pasillo principal sigue recto hasta los baños.'},
- {id:'p1-aut',code:'← Automática',name:'Laboratorios de Automática',floor:1,type:'pasillo',x:30,y:650,w:230,h:60,how:'Pasando los ascensores y las gradas llegás a un pasillo que cruza. Doblá a la izquierda: por ahí están los laboratorios de Automática.'},
- {id:'p1-111',code:'111',name:'Aula 111',floor:1,type:'aula',x:300,y:520,w:110,h:110,how:'Pasando el pasillo que cruza, es la primera puerta a la izquierda del pasillo principal.'},
- {id:'p1-laftla',code:'LAFTLA',name:'Laboratorio LAFTLA',floor:1,type:'lab',x:300,y:340,w:110,h:160,how:'Seguí recto por el pasillo principal después del aula 111; es la siguiente puerta a la izquierda.'},
- {id:'p1-asoc',code:'← Asocia',name:'Asociación de Eléctrica',floor:1,type:'pasillo',x:190,y:250,w:220,h:70,how:'Pasando el LAFTLA, a la izquierda sale el camino que lleva a la asocia.'},
- {id:'p1-sal-i',code:'← Salida',name:'Salida trasera izquierda',floor:1,type:'salida',x:190,y:155,w:220,h:70,how:'Casi al fondo del pasillo principal, antes de los baños, por el lado izquierdo.'},
- {id:'p1-aud',code:'Auditorio',name:'Auditorio de Eléctrica',floor:1,type:'auditorio',x:550,y:390,w:130,h:240,how:'Es el único auditorio de Eléctrica. Pasando el pasillo que cruza, queda a la derecha del pasillo principal.'},
- {id:'p1-bod',code:'Bodega',name:'Bodega',floor:1,type:'bodega',x:550,y:250,w:130,h:120,how:'A la derecha del pasillo principal, justo después del auditorio.'},
- {id:'p1-sal-d',code:'Salida →',name:'Salida trasera derecha',floor:1,type:'salida',x:550,y:155,w:220,h:70,how:'Casi al fondo del pasillo principal, antes de los baños, por el lado derecho.'},
- {id:'p1-elec',code:'Electricorte',name:'Electricorte',floor:1,type:'servicio',x:700,y:530,w:130,h:100,how:'En el pasillo que cruza, doblá a la derecha; es la primera puerta a mano izquierda.'},
- {id:'p1-maq',code:'Lab Máquinas',name:'Laboratorio de Máquinas',floor:1,type:'lab',x:840,y:530,w:140,h:100,how:'En el pasillo que cruza, doblá a la derecha; está después de Electricorte, a mano izquierda.'},
- {id:'p1-otras',code:'Otras aulas',name:'Otras aulas (pasillo derecho)',floor:1,type:'aula',x:840,y:730,w:140,h:100,how:'Al final del pasillo que cruza, hacia la derecha, hay más aulas a ambos lados.'}
-];
-const CORE=f=>[
- {id:`p${f}-asc`,code:'Ascensores',name:`Ascensores (piso ${f})`,floor:f,type:'circ',x:300,y:740,w:110,h:260,how:f===1?'Entrando por la principal, a la izquierda.':'Al inicio del pasillo principal, a la izquierda (en el mismo lugar en todos los pisos).'},
- {id:`p${f}-gr`,code:'Gradas',name:`Gradas (piso ${f})`,floor:f,type:'circ',x:550,y:740,w:110,h:260,how:f===1?'Entrando por la principal, a la derecha.':'Al inicio del pasillo principal, a la derecha (en el mismo lugar en todos los pisos).'},
- {id:`p${f}-bh`,code:'Baño H',name:`Baño de hombres (piso ${f})`,floor:f,type:'bano',x:300,y:20,w:170,h:110,how:'Al fondo del todo del pasillo principal, a la izquierda.'},
- {id:`p${f}-bm`,code:'Baño M',name:`Baño de mujeres (piso ${f})`,floor:f,type:'bano',x:490,y:20,w:170,h:110,how:'Al fondo del todo del pasillo principal, a la derecha.'}
-];
-// Aulas que aparecen en los horarios de la EIE (I-2025) pero cuya posición en el piso falta confirmar.
-const PEND=[
- [1,'102','lab','Laboratorio. Se usa para cursos como IE0303 e IE0316.'],
- [1,'105','aula','Se usa para cursos como IE0413 Electrónica II.'],
- [1,'112','aula','Se usa para cursos como IE0301 e IE0505.'],
- [2,'202','lab','Laboratorio. Se usa para cursos como IE0308 e IE0408.'],
- [2,'205','aula','Se usa para cursos como IE0499 e IE0599.'],
- [2,'207','aula','Se usa para cursos como IE0209 Circuitos Lineales I e IE0541.'],
- [2,'208','aula','Se usa para cursos como IE0307 Electromagnetismo I e IE0479.'],
- [3,'301','aula','Se usa para cursos como IE0281 e IE0465.'],
- [3,'302','aula','Se usa para cursos como IE0247 e IE0365.'],
- [3,'303','aula','Se usa para cursos como IE0431 e IE1117.'],
- [3,'304','aula','Se usa para cursos como IE0311 e IE0347.']
-].map(([f,c,t,u])=>({id:`pd-${c}`,code:c,name:`${t==='lab'?'Laboratorio':'Aula'} ${c} IE`,floor:f,type:t,pending:true,how:`Por el número, está en el piso ${f}. Todavía falta confirmar en qué parte del piso queda. ${u}`}));
-const SAMPLE=[...P1,...[1,2,3,4,5,6].flatMap(CORE),...PEND];
-let rooms,custom=false;
-try{const s=localStorage.getItem(KEY);if(s){rooms=JSON.parse(s);custom=true}}catch(e){}
-if(!Array.isArray(rooms))rooms=SAMPLE.map(r=>({...r}));
-let floor=1,sel=null,edit=false,draft=null;
-const $=id=>document.getElementById(id);
+const D=window.CAMPUS,$=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const svg=$('map');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(rooms));custom=true}catch(e){}};
-const extra=new Set();
-const floors=()=>[...new Set([1,2,3,4,5,6,...extra,...rooms.map(r=>r.floor)])].sort((a,b)=>a-b);
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+// Edificios con plano por pisos dentro de este proyecto.
+const PLANOS={'w485386941':{href:'eie.html',txt:'Ver el plano por pisos'}};
+const FINCA=Object.fromEntries(D.fincas.map(f=>[f.id,f]));
+const [LON0,LAT0]=D.origen,[KX,KY]=D.escala;
+const toLL=([x,y])=>[LAT0-y/KY,LON0+x/KX];
+const toXY=(lat,lon)=>[(lon-LON0)*KX,(LAT0-lat)*KY];
+const dPoly=g=>g.map(p=>p.map(r=>'M'+r.map(q=>q.join(' ')).join('L')+'Z').join('')).join('');
+const dLine=g=>g.map(l=>'M'+l.map(q=>q.join(' ')).join('L')).join('');
+function bbox(g){let a=[1e9,1e9,-1e9,-1e9];for(const p of g)for(const r of p)for(const[x,y]of r){a[0]=Math.min(a[0],x);a[1]=Math.min(a[1],y);a[2]=Math.max(a[2],x);a[3]=Math.max(a[3],y)}return a}
+D.fincas.forEach(f=>f.bb=bbox(f.g));
+D.edificios.forEach(e=>{e.bb=bbox(e.g);e.key=norm(e.name+' '+e.alt+' '+FINCA[e.finca].short+' '+FINCA[e.finca].name)});
+const BYID=Object.fromEntries(D.edificios.map(e=>[e.id,e]));
+$('fecha').textContent=new Date(D.descargado+'T12:00').toLocaleDateString('es-CR',{day:'numeric',month:'long',year:'numeric'});
 
-function drawFloors(){
-  $('floors').innerHTML=floors().map(f=>`<button class="tab" data-f="${f}" aria-pressed="${f===floor}">Piso ${f}</button>`).join('')+
-   `<span style="flex:1"></span><button id="ed" class="${edit?'pri':''}">${edit?'Salir de edición':'Modo edición'}</button>`;
-}
-function corr(){return floor===1?[MAIN,CROSS]:[{...MAIN,h:900}]}
-function near(r){const cx=r.x+r.w/2,cy=r.y+r.h/2;let best=null;
-  for(const c of corr()){const vert=c.h>c.w,p=vert?[c.x+c.w/2,Math.max(c.y,Math.min(c.y+c.h,cy))]:[Math.max(c.x,Math.min(c.x+c.w,cx)),c.y+c.h/2];
-   const d=Math.hypot(p[0]-cx,p[1]-cy);if(!best||d<best.d)best={d,p}}return best.p}
-function drawPlan(){
-  const all=rooms.filter(r=>r.floor===floor),rs=all.filter(r=>!r.pending),pd=all.filter(r=>r.pending);
-  let s=`<rect x="10" y="10" width="980" height="1080" rx="10" fill="none" stroke="var(--ink)" stroke-width="3"/>`+
-   corr().map(c=>`<rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="var(--bg)"/>`).join('')+
-   `<text x="480" y="${floor===1?990:1000}" text-anchor="middle" font-size="15" fill="var(--mute)" transform="rotate(-90 480 ${floor===1?990:1000})" dx="90">pasillo principal ↑</text>`;
-  s+=rs.map(r=>{const on=sel===r.id,op=OPEN.includes(r.type),lab=r.code,vert=r.w<=120&&r.h>r.w*1.6;
-   const cx=r.x+r.w/2,cy=r.y+r.h/2,fs=Math.min(22,((vert?r.h:r.w)-18)/(Math.max(lab.length,3)*.6),((vert?r.w:r.h)-8)*.5),sub=!vert&&r.h>=100&&r.w>=110&&!lab.includes(TYPES[r.type]||'§')&&!op;
-   const fill=on?'var(--ac)':r.type==='entrada'?'var(--pr)':op?'var(--soft)':'var(--room)',tc=on||r.type==='entrada'?'#fff':'var(--ink)';
-   return `<g data-id="${esc(r.id)}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(r.name)}">
-   <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${fill}" stroke="${on?'var(--ac)':'var(--pr)'}" stroke-width="2" ${op&&!on&&r.type!=='entrada'?'stroke-dasharray="6 5"':''}/>
-   <text x="${cx}" y="${cy+(sub?-4:fs*.35)}" ${vert?`transform="rotate(-90 ${cx} ${cy})"`:''} text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="600" fill="${tc}">${esc(lab)}</text>
-   ${sub?`<text x="${cx}" y="${cy+22}" text-anchor="middle" font-size="15" fill="${on?'#fff':'var(--mute)'}">${esc(TYPES[r.type]||'')}</text>`:''}</g>`}).join('');
-  const r=rs.find(r=>r.id===sel);
-  if(r&&!['entrada'].includes(r.type)){const cx=r.x+r.w/2,cy=r.y+r.h/2,[px,py]=near(r);
-   s+=`<path d="M${cx} ${cy} L${px} ${py}" stroke="var(--ac)" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/><circle cx="${px}" cy="${py}" r="9" fill="var(--ac)"/>`}
-  if(draft&&draft.floor===floor)s+=`<rect x="${draft.x}" y="${draft.y}" width="${draft.w}" height="${draft.h}" rx="6" fill="none" stroke="var(--ac)" stroke-width="3" stroke-dasharray="8 6"/>`;
-  $('plan').innerHTML=s;
-  $('app').classList.toggle('edit',edit);
-  $('sample').textContent=rs.length<=4?'En el plano de este piso solo están los ascensores, las gradas y los baños.':'';
-  $('pend').innerHTML=pd.length?`<h3>En este piso, ubicación por confirmar</h3><div>${pd.map(r=>`<button data-id="${esc(r.id)}" aria-pressed="${sel===r.id}">${esc(r.code)}</button>`).join('')}</div>`:'';
-}
+// Capas fijas: se dibujan una sola vez.
+const W={peatonal:1.6,interna:5,calle:8};
+let base=D.fincas.map(f=>`<path d="${dPoly(f.g)}" fill="var(--campus)" stroke="var(--pr)" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-dasharray="8 5" stroke-opacity=".6"/>`).join('');
+base+=D.zonas.map(z=>`<path d="${dPoly(z.g)}" fill="var(--${{verde:'green',cancha:'court',parqueo:'park',agua:'water'}[z.k]})"/>`).join('');
+base+=['calle','interna','peatonal'].map(k=>`<path d="${D.caminos.filter(c=>c.k===k).map(c=>dLine(c.g)).join('')}" fill="none" stroke="var(--road)" stroke-width="${W[k]}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+base+=`<g id="blds">`+D.edificios.map(e=>`<path class="b${e.name?'':' u'}" data-id="${e.id}" d="${dPoly(e.g)}"><title>${esc(e.name||'Edificio sin nombre')}</title></path>`).join('')+`</g>`;
+svg.innerHTML=`<g id="base">${base}</g><g id="hl"></g><g id="lbl"></g><g id="me"></g>`;
+
+// Vista: viewBox en metros.
+const [cx0,cy0,cw0,ch0]=D.caja;let vb={x:cx0,y:cy0,w:cw0,h:ch0},anim=0;
+const setVB=()=>{svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);labels()};
+const k=()=>{const r=svg.getBoundingClientRect();return Math.min(r.width/vb.w,r.height/vb.h)};
+function go(t,fast){cancelAnimationFrame(anim);
+  const r=svg.getBoundingClientRect(),asp=r.width/r.height||1;let{x,y,w,h}=t;
+  if(w/h<asp){const n=h*asp;x-=(n-w)/2;w=n}else{const n=w/asp;y-=(n-h)/2;h=n}
+  const from={...vb},to={x,y,w,h},t0=performance.now(),dur=fast||matchMedia('(prefers-reduced-motion:reduce)').matches?0:380;
+  const step=now=>{const p=dur?Math.min(1,(now-t0)/dur):1,e=1-Math.pow(1-p,3);for(const q in vb)vb[q]=from[q]+(to[q]-from[q])*e;setVB();if(p<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step)}
+const fit=(bb,pad=40,fast)=>go({x:bb[0]-pad,y:bb[1]-pad,w:bb[2]-bb[0]+2*pad,h:bb[3]-bb[1]+2*pad},fast);
+function pt(cx,cy){const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function zoomAt(f,cx,cy){cancelAnimationFrame(anim);const p=pt(cx,cy),nw=Math.min(cw0*1.6,Math.max(60,vb.w/f)),s=nw/vb.w;
+  vb={x:p.x-(p.x-vb.x)*s,y:p.y-(p.y-vb.y)*s,w:nw,h:vb.h*s};setVB()}
+
+// Etiquetas: se recalculan al mover o acercar, sin que se encimen.
+function wrapTxt(s,n){const ws=s.split(' '),out=[];let l='';for(const w of ws){if(l&&(l+' '+w).length>n){out.push(l);l=w}else l=l?l+' '+w:w}if(l)out.push(l);return out}
+function labels(){
+  const s=k(),fs=13/s,placed=[],out=[];
+  const hit=b=>placed.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]);
+  if(s<.55){for(const f of D.fincas){const t=[f.short,f.name];out.push(`<text x="${f.c[0]}" y="${f.c[1]}" text-anchor="middle" font-size="${17/s}" stroke-width="${4/s}" font-weight="600" fill="var(--pr)">${t.map((l,i)=>`<tspan x="${f.c[0]}" dy="${i?1.2:0}em" ${i?'font-weight="400" font-size="'+14/s+'"':''}>${esc(l)}</tspan>`).join('')}</text>`)}}
+  else for(const e of D.edificios){
+    if(!e.name)continue;const sz=Math.sqrt(e.area)*s;if(sz<34&&e.id!==sel)continue;
+    let t=e.name,ab=(t.match(/\(([^)]{2,12})\)\s*$/)||[])[1];
+    if(ab&&sz<150)t=ab;const lines=wrapTxt(t,sz>120?22:14).slice(0,3);if(lines.length===3&&wrapTxt(t,sz>120?22:14).length>3)lines[2]+='…';
+    const w=Math.max(...lines.map(l=>l.length))*fs*.52,h=lines.length*fs*1.15,[x,y]=e.c,b=[x-w/2,y-h/2,x+w/2,y+h/2];
+    if(e.id!==sel&&hit(b))continue;placed.push(b);
+    out.push(`<text x="${x}" y="${y-h/2+fs*.85}" text-anchor="middle" font-size="${fs}" stroke-width="${3/s}" fill="var(--ink)" font-weight="${e.id===sel?600:400}">${lines.map((l,i)=>`<tspan x="${x}" dy="${i?1.15:0}em">${esc(l)}</tspan>`).join('')}</text>`)}
+  $('lbl').innerHTML=out.join('')}
+
+// Estado
+let finca='todas',sel=null;
+function drawFincas(){
+  $('fincas').innerHTML=[['todas','Todas'],...D.fincas.map(f=>[f.id,f.short])].map(([id,t])=>`<button class="tab" data-f="${id}" aria-pressed="${finca===id}">${t}</button>`).join('')}
 function drawSide(){
-  const a=$('side');
-  if(edit){
-    const r=draft||rooms.find(x=>x.id===sel);
-    if(!r){a.innerHTML=`<h2>Modo edición</h2><p class="meta">Tocá un espacio vacío del plano, al lado del pasillo, para colocar un aula nueva, o tocá un aula para editarla.</p>
-     <div class="row"><button id="copy" class="pri">Copiar datos</button><button id="reset">Volver a los datos base</button></div><p id="msg"></p>
-     <p class="note">Los cambios se guardan solo en este navegador. Usá “Copiar datos” para respaldarlos o pasárselos a otra persona.</p>`;return}
-    a.innerHTML=`<h2>${draft?'Aula nueva':'Editar aula'}</h2><p class="meta">Piso ${r.floor}</p>
-    <form id="f">
-     <label>Código (lo que sale en el horario)<input name="code" required value="${esc(r.code)}"></label>
-     <label>Nombre<input name="name" value="${esc(r.name)}"></label>
-     <label>Tipo<select name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${k===r.type?'selected':''}>${v}</option>`).join('')}</select></label>
-     <label>Cómo llegar<textarea name="how">${esc(r.how)}</textarea></label>
-     <label>Ancho y alto en el plano<span style="display:flex;gap:8px"><input name="w" type="number" min="60" max="900" step="10" value="${r.w}"><input name="h" type="number" min="40" max="900" step="10" value="${r.h}"></span></label>
-     <div class="row"><button class="pri">Guardar</button><button type="button" id="cancel">Cancelar</button>${draft?'':'<button type="button" id="del">Eliminar</button>'}</div>
-    </form>`;return}
-  const r=rooms.find(x=>x.id===sel);
-  if(!r){a.innerHTML=`<h2>Elegí un aula</h2><p class="meta">Buscala arriba o tocala en el plano.</p><p class="how">Este es el primer edificio del proyecto. La idea es ir sumando facultades con ayuda de las asociaciones de estudiantes.</p>`;return}
-  a.innerHTML=`<h2>${esc(r.name||r.code)}</h2><p class="meta">${esc(TYPES[r.type]||'')} · Piso ${r.floor} · código ${esc(r.code)}${r.pending?' · ubicación por confirmar':''}</p>
-   <p class="how"><strong>Cómo llegar:</strong> ${esc(r.how||'Todavía no hay indicaciones.')}</p>`;
-}
-function render(){drawFloors();drawPlan();drawSide()}
-function pick(id){const r=rooms.find(x=>x.id===id);if(!r)return;sel=id;floor=r.floor;draft=null;render()}
-function search(){
-  const t=$('q').value.trim().toLowerCase();
-  if(!t){$('res').innerHTML='';return}
-  const hits=rooms.filter(r=>(r.code+' '+r.name+' '+(TYPES[r.type]||'')).toLowerCase().includes(t)).slice(0,12);
-  $('res').innerHTML=hits.length?hits.map(r=>`<li><button data-id="${esc(r.id)}">${esc(r.code)} · piso ${r.floor}</button></li>`).join(''):'<li class="note">No hay resultados todavía.</li>';
-}
-function pt(e){const s=$('plan'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}
+  const a=$('side'),e=BYID[sel];
+  if(!e){const n=id=>D.edificios.filter(x=>x.finca===id).length;
+    a.innerHTML=`<h2>Elegí un edificio</h2><p class="meta">Buscalo arriba o tocalo en el mapa.</p>
+    <p class="how">${D.fincas.map(f=>`<strong>${f.short}</strong> · ${esc(f.name)}: ${n(f.id)} edificios`).join('<br>')}</p>
+    <div class="row"><a class="btn" href="eie.html">Plano de Eléctrica por pisos</a></div>
+    <p class="note">Por ahora solo Eléctrica tiene plano por pisos. La idea es ir sumando edificios con ayuda de las asociaciones de estudiantes.</p>`;return}
+  const f=FINCA[e.finca],[lat,lon]=toLL(e.c),pl=PLANOS[e.id];
+  a.innerHTML=`<h2>${esc(e.name||'Edificio sin nombre')}</h2>
+   <p class="meta">${f.short} · ${esc(f.name)}${e.levels?` · ${e.levels} ${e.levels===1?'piso':'pisos'} según OpenStreetMap`:''}</p>
+   ${e.name?'':'<p class="how">En OpenStreetMap este edificio todavía no tiene nombre. Si sabés cuál es, se puede agregar allá y aparecerá aquí al actualizar los datos.</p>'}
+   <div class="row">${pl?`<a class="btn pri" href="${pl.href}">${pl.txt} →</a>`:''}
+   <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${lat.toFixed(6)},${lon.toFixed(6)}&travelmode=walking" target="_blank" rel="noopener">Cómo llegar caminando</a>
+   <a class="btn" href="https://www.openstreetmap.org/${e.osm}" target="_blank" rel="noopener">Ver en OpenStreetMap</a>
+   <button id="copy">Copiar enlace</button></div>
+   ${pl?'':'<p class="note">Este edificio todavía no tiene plano por pisos en Perdidos en la U.</p>'}`}
+function highlight(){
+  svg.querySelectorAll('.b.on').forEach(p=>p.classList.remove('on'));
+  const p=sel&&svg.querySelector(`.b[data-id="${sel}"]`);if(p){p.classList.add('on');p.parentNode.appendChild(p)}}
+function pick(id,{zoom=true,hash=true}={}){
+  const e=BYID[id];if(!e)return;sel=id;
+  if(finca!=='todas'&&finca!==e.finca){finca=e.finca;drawFincas()}
+  highlight();drawSide();
+  if(zoom){const[a,b,c,d]=e.bb,m=Math.max(c-a,d-b);fit(e.bb,Math.max(90,m*2))}else labels();
+  if(hash)history.replaceState(null,'','#e='+id)}
+function setFinca(id){finca=id;drawFincas();fit(id==='todas'?[cx0+30,cy0+30,cx0+cw0-30,cy0+ch0-30]:FINCA[id].bb,id==='todas'?20:40)}
 
+// Búsqueda
+function search(){
+  const t=norm($('q').value.trim());if(!t){$('res').innerHTML='';return}
+  const ws=t.split(/\s+/),hits=D.edificios.filter(e=>e.name&&ws.every(w=>e.key.includes(w)))
+    .sort((a,b)=>(norm(a.name).startsWith(ws[0])?0:1)-(norm(b.name).startsWith(ws[0])?0:1)||b.area-a.area).slice(0,12);
+  $('res').innerHTML=hits.length?hits.map(e=>`<li><button data-id="${e.id}">${esc(e.name)}<small>${FINCA[e.finca].short}</small></button></li>`).join(''):'<li class="note">No encontré ese edificio. Probá con otra palabra.</li>'}
 $('q').addEventListener('input',search);
-$('pend').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.id)});
-$('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.id)});
-$('floors').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.f){floor=+b.dataset.f;sel=null;draft=null;render()}
-  else if(b.id==='addF'){floor=Math.max(...floors())+1;extra.add(floor);sel=null;draft=null;edit=true;render()}
-  else if(b.id==='ed'){edit=!edit;draft=null;render()}
-});
-$('plan').addEventListener('click',e=>{
-  const g=e.target.closest('g[data-id]');
-  if(g){sel=g.dataset.id;draft=null;render();return}
-  if(!edit)return;
-  const p=pt(e),w=120,h=100,sn=v=>Math.round(v/10)*10;
-  const x=Math.max(20,Math.min(980-w,sn(p.x-w/2))),y=Math.max(20,Math.min(1080-h,sn(p.y-h/2)));
-  draft={id:'r'+Date.now(),code:'',name:'',type:'aula',how:'',floor,x,y,w,h};sel=null;render();
-  const c=document.querySelector('#f [name=code]');if(c)c.focus();
-});
-$('plan').addEventListener('keydown',e=>{if(e.key==='Enter'){const g=e.target.closest('g[data-id]');if(g){sel=g.dataset.id;render()}}});
-$('side').addEventListener('submit',e=>{
-  e.preventDefault();const d=Object.fromEntries(new FormData(e.target));
-  const r=draft||rooms.find(x=>x.id===sel);
-  Object.assign(r,{code:d.code.trim(),name:d.name.trim()||d.code.trim(),type:d.type,how:d.how.trim(),w:r.pending?r.w:Math.min(+d.w||120,980-r.x),h:r.pending?r.h:Math.min(+d.h||100,1080-r.y)});
-  if(draft){rooms.push(draft);sel=draft.id;draft=null}
-  save();render();
-});
-$('side').addEventListener('click',async e=>{
-  const id=e.target.id;
-  if(id==='cancel'){draft=null;sel=null;render()}
-  if(id==='del'){rooms=rooms.filter(r=>r.id!==sel);sel=null;save();render()}
-  if(id==='reset'){rooms=SAMPLE.map(r=>({...r}));try{localStorage.removeItem(KEY)}catch(x){}custom=false;sel=null;render();$('msg').textContent='Se restauraron los datos base.'}
-  if(id==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(rooms,null,1));$('msg').textContent='Datos copiados. Pegalos en un mensaje o documento.'}catch(x){$('msg').textContent='No se pudo copiar desde aquí.'}}
-});
-render();
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('res').querySelector('button');if(b)b.click()}});
+$('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pick(b.dataset.id);if(matchMedia('(max-width:860px)').matches)svg.scrollIntoView({behavior:'smooth',block:'start'})}});
+$('fincas').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFinca(b.dataset.f)});
+$('side').addEventListener('click',async e=>{if(e.target.id==='copy'){try{await navigator.clipboard.writeText(location.href);$('msg').textContent='Enlace copiado.'}catch(x){$('msg').textContent='No se pudo copiar desde aquí.'}}});
+
+// Mover y acercar con mouse, dedos o teclado
+const ptrs=new Map();let moved=0,pinch=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;cancelAnimationFrame(anim);
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+svg.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+  if(ptrs.size===2&&pinch){ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(d/pinch,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d;moved=99;return}
+  const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);if(moved<6)return;
+  svg.classList.add('drag');const s=k();vb.x-=dx/s;vb.y-=dy/s;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});setVB()});
+const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)svg.classList.remove('drag')};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+svg.addEventListener('click',e=>{if(moved>=6)return;const b=e.target.closest('.b');if(b)pick(b.dataset.id,{zoom:false})});
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0016)),e.clientX,e.clientY)},{passive:false});
+const mid=()=>{const r=svg.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+$('zin').onclick=()=>zoomAt(1.6,...mid());$('zout').onclick=()=>zoomAt(1/1.6,...mid());
+svg.tabIndex=0;svg.addEventListener('keydown',e=>{const s=k(),m={ArrowLeft:[-60,0],ArrowRight:[60,0],ArrowUp:[0,-60],ArrowDown:[0,60]}[e.key];
+  if(m){e.preventDefault();vb.x+=m[0]/s;vb.y+=m[1]/s;setVB()}else if(e.key==='+'||e.key==='=')zoomAt(1.4,...mid());else if(e.key==='-')zoomAt(1/1.4,...mid())});
+
+// Dónde estoy
+$('gps').onclick=()=>{if(!navigator.geolocation){$('msg').textContent='Este navegador no permite ubicarte.';return}
+  $('msg').textContent='Buscando tu ubicación…';
+  navigator.geolocation.getCurrentPosition(p=>{const[x,y]=toXY(p.coords.latitude,p.coords.longitude),r=Math.max(4,p.coords.accuracy||10);
+    $('me').innerHTML=`<circle cx="${x}" cy="${y}" r="${r}" fill="var(--pr)" fill-opacity=".15"/><circle cx="${x}" cy="${y}" r="5" fill="var(--pr)" stroke="#fff" stroke-width="2"/>`;
+    const lejos=x<cx0||y<cy0||x>cx0+cw0||y>cy0+ch0;
+    $('msg').textContent=lejos?'Parece que no estás en las fincas de San Pedro; el mapa no te puede mostrar.':'Ese punto azul sos vos.';
+    if(!lejos)go({x:x-150,y:y-150,w:300,h:300})},
+   ()=>{$('msg').textContent='No pude obtener tu ubicación. Revisá el permiso del navegador.'},{enableHighAccuracy:true,timeout:12000})};
+
+addEventListener('resize',()=>go(vb,true));
+drawFincas();drawSide();
+const h=(location.hash.match(/e=([\w]+)/)||[])[1];
+go({x:cx0,y:cy0,w:cw0,h:ch0},true);
+if(BYID[h])pick(h,{hash:false});
 }
 </script>
 </body>

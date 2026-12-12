@@ -6,7 +6,10 @@ Mapa para encontrar edificios, aulas, laboratorios y otros espacios de la Univer
 
 ## Estado
 
-Prototipo con el edificio de la Escuela de Ingeniería Eléctrica (6 pisos).
+- **Mapa del campus** (`index.html`): las fincas 1, 2 y 3 de la Sede Rodrigo Facio (Ciudad Universitaria Rodrigo Facio, Ciudad de la Investigación e Instalaciones Deportivas) con sus 172 edificios, caminos, zonas verdes, canchas y parqueos, tomados de OpenStreetMap. Se puede buscar un edificio por nombre, filtrar por finca, abrir la ruta caminando y ver dónde estás.
+- **Plano por pisos de Eléctrica** (`eie.html`): prototipo con el edificio de la Escuela de Ingeniería Eléctrica (6 pisos). Desde el mapa, el edificio de Eléctrica lleva a este plano.
+
+En el plano de Eléctrica:
 
 - **Piso 1:** mapeado a partir del croquis (entrada, ascensores, gradas, pasillo transversal con Automática, Electricorte, Lab de Máquinas y otras aulas, aula 111, LAFTLA, asocia, auditorio, bodega, salidas traseras y baños).
 - **Pisos 2 a 6:** por ahora solo ascensores, gradas y baños en el plano.
@@ -16,14 +19,29 @@ Prototipo con el edificio de la Escuela de Ingeniería Eléctrica (6 pisos).
 
 Abrí `index.html` en el navegador. No necesita instalar nada.
 
-## Cómo agregar aulas
+Cada edificio tiene su propio enlace (por ejemplo `index.html#e=w485386941` abre Eléctrica), que sirve para compartirlo.
 
-1. Tocá **Modo edición**.
+## Datos del campus
+
+Los edificios vienen de [OpenStreetMap](https://www.openstreetmap.org/relation/6215881) (© colaboradores de OpenStreetMap, licencia ODbL) y están en `data/campus.js`. Para actualizarlos:
+
+```sh
+pip install shapely
+sh scripts/descargar.sh
+```
+
+El script baja el área de las fincas del API de OSM y vuelve a generar `data/campus.js`. Si un edificio sale sin nombre o con un nombre equivocado, lo mejor es corregirlo directamente en OpenStreetMap y después correr el script.
+
+Para enlazar otro edificio con su plano por pisos, agregalo a `PLANOS` en `index.html` usando su `id` (la `w` o `r` más el número del objeto en OSM).
+
+## Cómo agregar aulas (plano de Eléctrica)
+
+1. Abrí `eie.html` y tocá **Modo edición**.
 2. Tocá un espacio vacío del plano, arriba o abajo del pasillo.
 3. Completá el código del aula (tal como sale en el horario de matrícula), el nombre, el tipo y cómo se llega.
 4. Con **Copiar datos** obtenés el JSON de todas las aulas, para respaldarlo o pegarlo en el código.
 
-Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que los vea todo el mundo, pegá el JSON copiado en las listas de datos (`P1`, `CORE`) dentro de `index.html` y subí el cambio.
+Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que los vea todo el mundo, pegá el JSON copiado en las listas de datos (`P1`, `CORE`) dentro de `eie.html` y subí el cambio.
 
 ## Formato de cada aula
 
@@ -48,7 +66,9 @@ Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que
 - [ ] Ubicar en el plano las aulas por confirmar
 - [ ] Pisos 2 a 6 de Eléctrica
 - [ ] Agregar fotos de las puertas y pasillos
-- [ ] Pasar los datos a un archivo `data/` separado por edificio
-- [ ] Mapa general del campus con todos los edificios
+- [ ] Pasar los datos de las aulas a un archivo `data/` separado por edificio
+- [x] Mapa general del campus con todos los edificios (fincas 1, 2 y 3)
+- [ ] Revisar en OSM los edificios sin nombre
+- [ ] Sumar otras fincas y sedes
 - [ ] Sumar edificios con ayuda de las asociaciones de estudiantes
 - [ ] Publicar con GitHub Pages
