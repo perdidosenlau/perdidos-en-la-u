@@ -13,7 +13,8 @@ Mapa para encontrar edificios, aulas, laboratorios y otros espacios de la Univer
 En el plano de Eléctrica:
 
 - **Piso 1:** mapeado a partir del croquis (entrada, ascensores, gradas, pasillo transversal con Automática, Electricorte, Lab de Máquinas y otras aulas, aula 111, LAFTLA, asocia, auditorio, bodega, salidas traseras y baños).
-- **Pisos 2 a 6:** por ahora solo ascensores, gradas y baños en el plano.
+- **Piso 6:** mapeado a partir del croquis: solo oficinas de profes (unas 27, contando las puertas del croquis), en dos bloques con pasillo alrededor, la puerta desde el vestíbulo, los baños y la salida de emergencia al fondo. Falta el número de cada oficina.
+- **Pisos 2 a 5:** por ahora solo ascensores, gradas y baños en el plano.
 - **Aulas por confirmar:** 102, 105, 112, 202, 205, 207, 208, 301, 302, 303 y 304 (sacadas de los horarios publicados por la EIE). Ya se pueden buscar, pero falta saber en qué parte de cada piso quedan.
 
 ## Cómo probarlo
@@ -69,7 +70,8 @@ Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que
 
 - [x] Piso 1 de Eléctrica
 - [ ] Ubicar en el plano las aulas por confirmar
-- [ ] Pisos 2 a 6 de Eléctrica
+- [x] Piso 6 de Eléctrica (falta numerar las oficinas)
+- [ ] Pisos 2 a 5 de Eléctrica
 - [ ] Agregar fotos de las puertas y pasillos
 - [ ] Pasar los datos de las aulas a un archivo `data/` separado por edificio
 - [x] Mapa general del campus con todos los edificios (fincas 1, 2 y 3)

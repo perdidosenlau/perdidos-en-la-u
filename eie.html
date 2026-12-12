@@ -122,10 +122,39 @@ const PEND=[
  [3,'303','aula','Se usa para cursos como IE0431 e IE1117.'],
  [3,'304','aula','Se usa para cursos como IE0311 e IE0347.']
 ].map(([f,c,t,u])=>({id:`pd-${c}`,code:c,name:`${t==='lab'?'Laboratorio':'Aula'} ${c} IE`,floor:f,type:t,pending:true,how:`Por el número, está en el piso ${f}. Todavía falta confirmar en qué parte del piso queda. ${u}`}));
-const SAMPLE=[...P1,...[1,2,3,4,5,6].flatMap(CORE),...PEND];
+// Piso 6 (según el croquis): solo oficinas de profes. La puerta al fondo del vestíbulo da a un pasillo central
+// con un bloque de oficinas a cada lado; cada bloque tiene pasillo alrededor y más oficinas en las paredes de afuera.
+// Al fondo, un pasillo con el baño de hombres (izquierda), la salida de emergencia (centro) y el de mujeres (derecha).
+// La cantidad de oficinas (27) sale de contar las puertas del croquis; sus números todavía no se conocen.
+const C6=[{x:420,y:700,w:120,h:310},{x:380,y:180,w:240,h:520},{x:20,y:130,w:960,h:50},
+ {x:100,y:250,w:280,h:50},{x:100,y:250,w:50,h:450},{x:100,y:650,w:280,h:50},
+ {x:620,y:250,w:280,h:50},{x:850,y:250,w:50,h:450},{x:620,y:650,w:280,h:50}];
+const P6=(()=>{
+ const out=[],L='Saliendo de los ascensores o las gradas, pasá la puerta del fondo del vestíbulo. ',
+  of=(lado,zona,x,y,w,h,how)=>out.push({id:`p6-of-${lado[0]}${zona[0]}${out.length+1}`,code:'Of.',name:`Oficina de profe (${lado}, ${zona})`,floor:6,type:'oficina',x,y,w,h,how:L+how+' Todavía falta el número de cada oficina.'}),
+  grid=(x0,y0,w,h,nx,ny,f)=>{for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)f(x0+i*w/nx,y0+j*h/ny,w/nx,h/ny)};
+ grid(150,300,230,350,2,3,(x,y,w,h)=>of('izquierda','bloque',x,y,w,h,'Es el bloque de oficinas de la izquierda del pasillo central; el bloque tiene pasillo alrededor.'));
+ grid(20,300,80,340,1,3,(x,y,w,h)=>of('izquierda','pared de afuera',x,y,w,h,'Doblá a la izquierda y rodeá el bloque de oficinas; está en la pared de afuera, del lado izquierdo del edificio.'));
+ grid(100,180,280,70,3,1,(x,y,w,h)=>of('izquierda','arriba del bloque',x,y,w,h,'Doblá a la izquierda y tomá el pasillo de arriba del bloque de oficinas; está en la pared de afuera, hacia el pasillo de los baños.'));
+ grid(100,700,190,90,3,1,(x,y,w,h)=>of('izquierda','abajo del bloque',x,y,w,h,'Doblá a la izquierda y tomá el pasillo de abajo del bloque de oficinas; está en la pared de afuera, del lado de los ascensores.'));
+ grid(620,300,230,350,2,3,(x,y,w,h)=>of('derecha','bloque',x,y,w,h,'Es el bloque de oficinas de la derecha del pasillo central; el bloque tiene pasillo alrededor.'));
+ grid(900,300,80,340,1,2,(x,y,w,h)=>of('derecha','pared de afuera',x,y,w,h,'Doblá a la derecha y rodeá el bloque de oficinas; está en la pared de afuera, del lado derecho del edificio.'));
+ grid(620,180,280,70,2,1,(x,y,w,h)=>of('derecha','arriba del bloque',x,y,w,h,'Doblá a la derecha y tomá el pasillo de arriba del bloque de oficinas; está en la pared de afuera, hacia el pasillo de los baños.'));
+ grid(670,700,230,90,2,1,(x,y,w,h)=>of('derecha','abajo del bloque',x,y,w,h,'Doblá a la derecha y tomá el pasillo de abajo del bloque de oficinas; está en la pared de afuera, del lado de las gradas.'));
+ out.forEach(r=>{r.x=Math.round(r.x);r.y=Math.round(r.y);r.w=Math.round(r.w);r.h=Math.round(r.h)});
+ return [
+  {id:'p6-puerta',code:'Puerta',name:'Puerta a las oficinas (piso 6)',floor:6,type:'pasillo',x:420,y:690,w:120,h:24,how:'Al fondo del vestíbulo de los ascensores y las gradas. Pasándola están las oficinas de profes.'},
+  {id:'p6-bh',code:'Baño H',name:'Baño de hombres (piso 6)',floor:6,type:'bano',x:20,y:20,w:180,h:105,how:L+'Seguí recto por el pasillo central hasta el pasillo del fondo y doblá a la izquierda; está en la esquina.'},
+  {id:'p6-emerg',code:'Salida de emergencia',name:'Salida de emergencia (piso 6)',floor:6,type:'salida',x:400,y:20,w:200,h:105,how:L+'Seguí recto por el pasillo central hasta el fondo; está de frente.'},
+  {id:'p6-bm',code:'Baño M',name:'Baño de mujeres (piso 6)',floor:6,type:'bano',x:800,y:20,w:180,h:105,how:L+'Seguí recto por el pasillo central hasta el pasillo del fondo y doblá a la derecha; está en la esquina.'},
+  ...out];
+})();
+const SAMPLE=[...P1,...[1,2,3,4,5].flatMap(CORE),...CORE(6).filter(r=>r.type==='circ'),...P6,...PEND];
 let rooms,custom=false;
 try{const s=localStorage.getItem(KEY);if(s){rooms=JSON.parse(s);custom=true}}catch(e){}
 if(!Array.isArray(rooms))rooms=SAMPLE.map(r=>({...r}));
+// Datos guardados antes de mapear el piso 6: se cambian sus baños genéricos por el piso 6 del croquis.
+else if(!rooms.some(r=>r.id==='p6-puerta')){rooms=rooms.filter(r=>!['p6-bh','p6-bm'].includes(r.id)).concat(P6.map(r=>({...r})));try{localStorage.setItem(KEY,JSON.stringify(rooms))}catch(e){}}
 let floor=1,sel=null,edit=false,draft=null,vista='plano';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -137,7 +166,8 @@ function drawFloors(){
   $('floors').innerHTML=floors().map(f=>`<button class="tab" data-f="${f}" aria-pressed="${f===floor}">Piso ${f}</button>`).join('')+
    `<span style="flex:1"></span>`+[['plano','Plano'],['3d','3D']].map(([v,t])=>`<button class="vis" data-v="${v}" aria-pressed="${vista===v}">${t}</button>`).join('')+`<button id="ed" class="${edit?'pri':''}">${edit?'Salir de edición':'Modo edición'}</button>`;
 }
-function corr(){return floor===1?[MAIN,CROSS]:[{...MAIN,h:900}]}
+const CORR=f=>f===1?[MAIN,CROSS]:f===6?C6:[{...MAIN,h:900}];
+function corr(){return CORR(floor)}
 function near(r){const cx=r.x+r.w/2,cy=r.y+r.h/2;let best=null;
   for(const c of corr()){const vert=c.h>c.w,p=vert?[c.x+c.w/2,Math.max(c.y,Math.min(c.y+c.h,cy))]:[Math.max(c.x,Math.min(c.x+c.w,cx)),c.y+c.h/2];
    const d=Math.hypot(p[0]-cx,p[1]-cy);if(!best||d<best.d)best={d,p}}return best.p}
@@ -184,7 +214,7 @@ function drawSide(){
    <p class="how"><strong>Cómo llegar:</strong> ${esc(r.how||'Todavía no hay indicaciones.')}</p>`;
 }
 function render(){drawFloors();drawPlan();drawSide();
-  if(vista==='3d'&&window.Pisos3D&&Pisos3D.listo())Pisos3D.update({rooms,floors:floors(),floor,sel,corr:f=>f===1?[MAIN,CROSS]:[{...MAIN,h:900}]})}
+  if(vista==='3d'&&window.Pisos3D&&Pisos3D.listo())Pisos3D.update({rooms,floors:floors(),floor,sel,corr:CORR})}
 // Vista 3D: la librería (lib/three3d.js) solo se baja la primera vez que se usa.
 let cargando=null;
 const cargar3D=()=>cargando||(cargando=new Promise((ok,mal)=>{if(window.T3)return ok();const sc=document.createElement('script');sc.src='lib/three3d.js';sc.onload=ok;sc.onerror=mal;document.head.appendChild(sc)}));
@@ -202,7 +232,7 @@ function search(){
   const t=$('q').value.trim().toLowerCase();
   if(!t){$('res').innerHTML='';return}
   const hits=rooms.filter(r=>(r.code+' '+r.name+' '+(TYPES[r.type]||'')).toLowerCase().includes(t)).slice(0,12);
-  $('res').innerHTML=hits.length?hits.map(r=>`<li><button data-id="${esc(r.id)}">${esc(r.code)} · piso ${r.floor}</button></li>`).join(''):'<li class="note">No hay resultados todavía.</li>';
+  $('res').innerHTML=hits.length?hits.map(r=>`<li><button data-id="${esc(r.id)}">${esc(r.type==='oficina'?r.name:r.code)} · piso ${r.floor}</button></li>`).join(''):'<li class="note">No hay resultados todavía.</li>';
 }
 function pt(e){const s=$('plan'),p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(s.getScreenCTM().inverse())}
 

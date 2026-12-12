@@ -67,12 +67,13 @@ window.Pisos3D = (function () {
       for (const r of rooms.filter(r => r.floor === f && !r.pending)) {
         const on = r.id === sel, abierto = ABIERTOS.includes(r.type), circ = r.type === 'circ';
         // Gradas y ascensores suben hasta el piso de arriba, como un ducto; las aulas son cajas bajas.
-        const h = circ ? GAP - 0.12 : abierto ? 0.05 : 0.9;
+        const h = circ && f < Math.max(...floors) ? GAP - 0.12 : circ ? 0.9 : abierto ? 0.05 : 0.9;
         const c = on ? col['--ac'] : r.type === 'entrada' ? col['--pr'] : abierto ? col['--soft'] : col['--room'];
         const m = caja(r.x * S + 0.03, r.y * S + 0.03, r.w * S - 0.06, r.h * S - 0.06, h, y, mat(c, on ? 1 : circ ? (act ? 0.55 : arriba ? 0.05 : 0.12) : op));
         bordes(m, on ? col['--ac'] : col['--pr'], act ? 0.8 : arriba ? 0.12 : 0.25);
         if (act) {
           m.userData = { id: r.id }; picks.push(m);
+          if (r.type === 'oficina' && r.code === 'Of.' && !on) continue;   // sin número todavía: no se rotula
           const d = document.createElement('span'); d.textContent = r.code; if (on) d.className = 'on';
           labels.appendChild(d); etiquetas.push({ d, p: new T.Vector3((r.x + r.w / 2) * S, y + Math.min(h, 0.9) + 0.15, (r.y + r.h / 2) * S) });
         }
