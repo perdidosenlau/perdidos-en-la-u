@@ -55,6 +55,15 @@ form input,form select,form textarea{padding:10px;border:1px solid var(--line);b
 textarea{min-height:90px;resize:vertical}
 #msg{font-size:14px;color:var(--pr);min-height:1.5em}
 #pend h3{font-size:17px;margin:14px 0 8px}#pend div{display:flex;flex-wrap:wrap;gap:6px}
+#v3d{position:relative;width:100%;height:min(88vh,860px);border-radius:10px;overflow:hidden;background:var(--soft);touch-action:none}
+#v3d canvas{display:block;width:100%;height:100%}
+@media(max-width:860px){#v3d{height:66vh}.lbl3d span{font-size:11px}}
+.lbl3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl3d span{position:absolute;left:0;top:0;font-size:13px;font-weight:600;line-height:1.2;padding:1px 6px;border-radius:5px;background:color-mix(in srgb,var(--bg) 80%,transparent);white-space:nowrap}
+.lbl3d span.on{background:var(--ac);color:#fff}
+.lbl3d span.piso{font-weight:400;color:var(--mute);background:none}.lbl3d span.piso.act{color:var(--pr);font-weight:600;font-size:15px}
+.vis[aria-pressed=true]{background:var(--pr);color:#fff;border-color:var(--pr)}
+.ayuda3d{font-size:13px;color:var(--mute);margin:8px 0 0}
 #pend button{border-style:dashed}#pend button[aria-pressed=true]{background:var(--ac);color:#fff;border-color:var(--ac);border-style:solid}
 </style>
 <main id="app">
@@ -62,12 +71,15 @@ textarea{min-height:90px;resize:vertical}
     <div class="bar" id="floors"></div>
     <ul id="res" aria-label="Resultados"></ul>
     <svg id="plan" viewBox="0 0 1000 1100" role="img" aria-label="Plano del piso"></svg>
+    <div id="v3d" hidden></div>
+    <p class="ayuda3d" id="ayuda3d" hidden>Arrastrá para girar el edificio, usá la rueda o dos dedos para acercar. Tocá otro piso para cambiarte a él.</p>
     <p class="note" id="sample"></p>
     <div id="pend"></div>
   </section>
   <aside id="side"></aside>
 </main>
 
+<script src="js/pisos3d.js"></script>
 <script>
 {
 const KEY='perdidos.eie.v4';
@@ -114,7 +126,7 @@ const SAMPLE=[...P1,...[1,2,3,4,5,6].flatMap(CORE),...PEND];
 let rooms,custom=false;
 try{const s=localStorage.getItem(KEY);if(s){rooms=JSON.parse(s);custom=true}}catch(e){}
 if(!Array.isArray(rooms))rooms=SAMPLE.map(r=>({...r}));
-let floor=1,sel=null,edit=false,draft=null;
+let floor=1,sel=null,edit=false,draft=null,vista='plano';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(rooms));custom=true}catch(e){}};
@@ -123,7 +135,7 @@ const floors=()=>[...new Set([1,2,3,4,5,6,...extra,...rooms.map(r=>r.floor)])].s
 
 function drawFloors(){
   $('floors').innerHTML=floors().map(f=>`<button class="tab" data-f="${f}" aria-pressed="${f===floor}">Piso ${f}</button>`).join('')+
-   `<span style="flex:1"></span><button id="ed" class="${edit?'pri':''}">${edit?'Salir de edición':'Modo edición'}</button>`;
+   `<span style="flex:1"></span>`+[['plano','Plano'],['3d','3D']].map(([v,t])=>`<button class="vis" data-v="${v}" aria-pressed="${vista===v}">${t}</button>`).join('')+`<button id="ed" class="${edit?'pri':''}">${edit?'Salir de edición':'Modo edición'}</button>`;
 }
 function corr(){return floor===1?[MAIN,CROSS]:[{...MAIN,h:900}]}
 function near(r){const cx=r.x+r.w/2,cy=r.y+r.h/2;let best=null;
@@ -171,7 +183,20 @@ function drawSide(){
   a.innerHTML=`<h2>${esc(r.name||r.code)}</h2><p class="meta">${esc(TYPES[r.type]||'')} · Piso ${r.floor} · código ${esc(r.code)}${r.pending?' · ubicación por confirmar':''}</p>
    <p class="how"><strong>Cómo llegar:</strong> ${esc(r.how||'Todavía no hay indicaciones.')}</p>`;
 }
-function render(){drawFloors();drawPlan();drawSide()}
+function render(){drawFloors();drawPlan();drawSide();
+  if(vista==='3d'&&window.Pisos3D&&Pisos3D.listo())Pisos3D.update({rooms,floors:floors(),floor,sel,corr:f=>f===1?[MAIN,CROSS]:[{...MAIN,h:900}]})}
+// Vista 3D: la librería (lib/three3d.js) solo se baja la primera vez que se usa.
+let cargando=null;
+const cargar3D=()=>cargando||(cargando=new Promise((ok,mal)=>{if(window.T3)return ok();const sc=document.createElement('script');sc.src='lib/three3d.js';sc.onload=ok;sc.onerror=mal;document.head.appendChild(sc)}));
+async function setVista(v){
+  if(v===vista)return;
+  if(v==='3d'){
+    try{await cargar3D();$('v3d').hidden=false;if(!Pisos3D.listo())Pisos3D.init($('v3d'),{onPick:id=>pick(id),onFloor:f=>{floor=f;sel=null;draft=null;render()}})}
+    catch(x){$('v3d').hidden=true;$('sample').textContent='Este navegador no pudo abrir la vista 3D.';return}
+    edit=false;draft=null;
+  }
+  vista=v;$('v3d').hidden=v!=='3d';$('plan').style.display=v==='3d'?'none':'';$('ayuda3d').hidden=v!=='3d';render();
+}
 function pick(id){const r=rooms.find(x=>x.id===id);if(!r)return;sel=id;floor=r.floor;draft=null;render()}
 function search(){
   const t=$('q').value.trim().toLowerCase();
@@ -186,9 +211,10 @@ $('pend').addEventListener('click',e=>{const b=e.target.closest('button');if(b)p
 $('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.id)});
 $('floors').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.v){setVista(b.dataset.v);return}
   if(b.dataset.f){floor=+b.dataset.f;sel=null;draft=null;render()}
   else if(b.id==='addF'){floor=Math.max(...floors())+1;extra.add(floor);sel=null;draft=null;edit=true;render()}
-  else if(b.id==='ed'){edit=!edit;draft=null;render()}
+  else if(b.id==='ed'){edit=!edit;draft=null;if(edit&&vista==='3d')setVista('plano');else render()}
 });
 $('plan').addEventListener('click',e=>{
   const g=e.target.closest('g[data-id]');

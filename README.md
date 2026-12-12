@@ -8,7 +8,7 @@ Mapa para encontrar edificios, aulas, laboratorios y otros espacios de la Univer
 
 - **Mapa del campus** (`index.html`): las fincas 1, 2 y 3 de la Sede Rodrigo Facio (Ciudad Universitaria Rodrigo Facio, Ciudad de la Investigación e Instalaciones Deportivas) con sus 172 edificios, caminos, zonas verdes, canchas y parqueos, tomados de OpenStreetMap. Se puede buscar un edificio por nombre, filtrar por finca, abrir la ruta caminando y ver dónde estás.
 - **Vista 3D del campus** (botón **3D** en el mapa): cada edificio se levanta según sus pisos en OpenStreetMap (3,6 m por piso; los que no tienen el dato se dibujan de 2 pisos). Se puede girar, acercar y tocar los edificios igual que en el mapa.
-- **Plano por pisos de Eléctrica** (`eie.html`): prototipo con el edificio de la Escuela de Ingeniería Eléctrica (6 pisos). Desde el mapa, el edificio de Eléctrica lleva a este plano.
+- **Plano por pisos de Eléctrica** (`eie.html`): prototipo con el edificio de la Escuela de Ingeniería Eléctrica (6 pisos). Desde el mapa, el edificio de Eléctrica lleva a este plano. Con el botón **3D** los 6 pisos se ven apilados: el piso elegido queda sólido, los demás transparentes, y las gradas y ascensores suben como columnas. Tocar otro piso te lleva a él.
 
 En el plano de Eléctrica:
 
@@ -75,7 +75,7 @@ Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que
 - [x] Mapa general del campus con todos los edificios (fincas 1, 2 y 3)
 - [x] Vista 3D del campus
 - [ ] Revisar en OSM los edificios sin nombre y los que no tienen pisos
-- [ ] Vista 3D de Eléctrica por dentro, con los pisos apilados
+- [x] Plano de Eléctrica en 3D, con los pisos apilados
 - [ ] Sumar otras fincas y sedes
 - [ ] Sumar edificios con ayuda de las asociaciones de estudiantes
 - [ ] Publicar con GitHub Pages
