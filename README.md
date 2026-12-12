@@ -6,8 +6,10 @@ Mapa para encontrar edificios, aulas, laboratorios y otros espacios de la Univer
 
 ## Estado
 
-Prototipo con el edificio de la Escuela de Ingeniería Eléctrica.
-**Las aulas que trae ahora son datos de ejemplo** y hay que cambiarlas por las reales.
+Prototipo con el edificio de la Escuela de Ingeniería Eléctrica (6 pisos).
+
+- **Piso 1:** mapeado (entrada, ascensores, gradas, aula 111, pasillo de Automática, LAFTLA, camino a la asocia, auditorio, bodega, baños y salidas traseras).
+- **Pisos 2 a 6:** por ahora solo ascensores, gradas y baños.
 
 ## Cómo probarlo
 
@@ -20,7 +22,7 @@ Abrí `index.html` en el navegador. No necesita instalar nada.
 3. Completá el código del aula (tal como sale en el horario de matrícula), el nombre, el tipo y cómo se llega.
 4. Con **Copiar datos** obtenés el JSON de todas las aulas, para respaldarlo o pegarlo en el código.
 
-Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que los vea todo el mundo, pegá el JSON copiado en la lista `SAMPLE` dentro de `index.html` y subí el cambio.
+Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que los vea todo el mundo, pegá el JSON copiado en las listas de datos (`P1`, `CORE`) dentro de `index.html` y subí el cambio.
 
 ## Formato de cada aula
 
@@ -36,12 +38,13 @@ Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que
 }
 ```
 
-- `type` puede ser `aula`, `lab`, `oficina`, `bano`, `servicio` o `estudio`.
-- `x`, `y`, `w` y `h` son la posición y el tamaño en el plano, que mide 1000 × 560. Las aulas de arriba del pasillo usan `y: 40` y las de abajo, `y: 340`.
+- `type` puede ser `aula`, `lab`, `auditorio`, `oficina`, `bano`, `bodega`, `estudio`, `pasillo`, `circ` (gradas o ascensor), `entrada`, `salida` o `servicio`.
+- `x`, `y`, `w` y `h` son la posición y el tamaño en el plano, que mide 1000 × 560. Lo que está arriba del pasillo es lo que queda a la izquierda al entrar por la principal (`y: 40`); lo de abajo queda a la derecha (`y: 340`).
 
 ## Próximos pasos
 
-- [ ] Recorrer Eléctrica y cambiar los datos de ejemplo por las aulas reales
+- [x] Piso 1 de Eléctrica
+- [ ] Pisos 2 a 6 de Eléctrica
 - [ ] Agregar fotos de las puertas y pasillos
 - [ ] Pasar los datos a un archivo `data/` separado por edificio
 - [ ] Mapa general del campus con todos los edificios
