@@ -8,7 +8,7 @@ Mapa para encontrar edificios, aulas, laboratorios y otros espacios de la Univer
 
 Prototipo con el edificio de la Escuela de Ingeniería Eléctrica (6 pisos).
 
-- **Piso 1:** mapeado (entrada, ascensores, gradas, aula 111, pasillo de Automática, LAFTLA, camino a la asocia, auditorio, bodega, baños y salidas traseras).
+- **Piso 1:** mapeado a partir del croquis (entrada, ascensores, gradas, pasillo transversal con Automática, Electricorte, Lab de Máquinas y otras aulas, aula 111, LAFTLA, asocia, auditorio, bodega, salidas traseras y baños).
 - **Pisos 2 a 6:** por ahora solo ascensores, gradas y baños.
 
 ## Cómo probarlo
@@ -39,7 +39,7 @@ Los cambios hechos en el modo edición se guardan solo en tu navegador. Para que
 ```
 
 - `type` puede ser `aula`, `lab`, `auditorio`, `oficina`, `bano`, `bodega`, `estudio`, `pasillo`, `circ` (gradas o ascensor), `entrada`, `salida` o `servicio`.
-- `x`, `y`, `w` y `h` son la posición y el tamaño en el plano, que mide 1000 × 560. Lo que está arriba del pasillo es lo que queda a la izquierda al entrar por la principal (`y: 40`); lo de abajo queda a la derecha (`y: 340`).
+- `x`, `y`, `w` y `h` son la posición y el tamaño en el plano, que mide 1000 × 1100. El plano es vertical: la entrada está abajo y el pasillo principal sube hasta los baños (`x` de 420 a 540). La izquierda del plano es la izquierda al entrar. En el piso 1, un pasillo transversal cruza a la altura `y` 640–720.
 
 ## Próximos pasos
 
